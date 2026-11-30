@@ -1,0 +1,33 @@
+name: LINE Mirror core
+
+on:
+  push:
+    paths:
+      - "line-mirror/**"
+      - ".github/workflows/line-mirror-core.yml"
+  pull_request:
+    paths:
+      - "line-mirror/**"
+  workflow_dispatch:
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: swift:5.10
+    defaults:
+      run:
+        working-directory: line-mirror/core
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: swift test
+
+  macos:
+    runs-on: macos-14
+    defaults:
+      run:
+        working-directory: line-mirror/core
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: swift test
