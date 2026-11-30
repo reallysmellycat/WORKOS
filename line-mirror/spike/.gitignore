@@ -1,0 +1,5 @@
+out/
+.build/
+*.png
+*.mov
+*.json

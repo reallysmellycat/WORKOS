@@ -1,4 +1,4 @@
-name: LINE Mirror core
+name: LINE Mirror
 
 on:
   push:
@@ -23,11 +23,16 @@ jobs:
       - run: swift test
 
   macos:
-    runs-on: macos-14
-    defaults:
-      run:
-        working-directory: line-mirror/core
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - run: swift --version
-      - run: swift test
+      - name: Core tests (Apple Foundation)
+        working-directory: line-mirror/core
+        run: swift test
+      - name: Build capture spike (ScreenCaptureKit, Vision, Accessibility)
+        working-directory: line-mirror/spike
+        run: swift build
+      - name: Spike runs (usage text only; no LINE on CI)
+        working-directory: line-mirror/spike
+        run: swift run line-capture-spike | head -5
