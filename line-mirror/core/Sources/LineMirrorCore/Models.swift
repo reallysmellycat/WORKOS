@@ -19,6 +19,8 @@ public enum CaptureSource: String, Codable, Sendable {
     case screenshot
     /// Typed or pasted by the user.
     case manual
+    /// Exact text read from LINE for Mac through the macOS Accessibility API.
+    case accessibility
 }
 
 /// How much we trust `CapturedMessage.timestamp`.
@@ -61,6 +63,8 @@ public struct CapturedMessage: Codable, Sendable, Hashable {
     /// True when messages may be missing immediately before this one
     /// (two captures did not overlap). The UI shows a visible marker.
     public var precededByGap: Bool
+    /// For outgoing messages: how many people have read it ("Read 3"), when known.
+    public var readCount: Int?
 
     public init(
         sender: String? = nil,
@@ -72,7 +76,8 @@ public struct CapturedMessage: Codable, Sendable, Hashable {
         displayTime: String? = nil,
         source: CaptureSource,
         confidence: Double? = nil,
-        precededByGap: Bool = false
+        precededByGap: Bool = false,
+        readCount: Int? = nil
     ) {
         self.sender = sender
         self.direction = direction
@@ -84,6 +89,7 @@ public struct CapturedMessage: Codable, Sendable, Hashable {
         self.source = source
         self.confidence = confidence
         self.precededByGap = precededByGap
+        self.readCount = readCount
     }
 }
 

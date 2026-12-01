@@ -18,6 +18,8 @@ How sure each claim is:
 
 **Desktop: much closer to the vision.** LINE for Mac/Windows stays signed in and receives every message in real time. A desktop app with screen-recording permission can read the LINE window continuously, even when other windows cover it, with no extra tap per session. It can also watch the chat list for new messages in *every* chat. One honest catch: reading a chat's full contents means having it open, and **opening a chat in LINE sends read receipts (既読)** to the people in it. §3 explains how the design handles this.
 
+**Update 2026-12-01: the desktop capture risk is largely resolved.** LINE for Mac exposes exact text through the macOS Accessibility API: the whole chat list plus the full rows of the open chat (§3.2). The remaining iPhone question (does LINE blank screen recordings?) is still open.
+
 **The biggest risk is capture, not interface.** We don't yet know whether (a) LINE hides its content from screen capture, (b) LINE for Mac exposes message text through the Accessibility API, or (c) OCR of LINE's layout is accurate enough. So **no UI design work starts until the capture spike passes** (§6).
 
 ---
@@ -80,7 +82,7 @@ How sure each claim is:
 ### 3.2 Capture options on macOS
 | Method | What it gives | Status |
 |---|---|---|
-| **Accessibility API** (the API screen readers use) | Exact message text, with no OCR errors, *if* LINE exposes it | **[Unknown]**, answered by `line-capture-spike ax` |
+| **Accessibility API** (the API screen readers use) | Exact message text, with no OCR errors | **✅ Confirmed on a real Mac (2026-12-01).** LINE for Mac (English UI) labels every chat-list row (name, group size, unread count, preview, date) and every message row of the open chat (sender, text, time, "Read"), plus day separators. **This is now the primary desktop capture method; OCR becomes the fallback.** |
 | **ScreenCaptureKit window capture + Vision OCR** | The LINE window's pixels, even when other windows cover it (not when minimised) | Works in principle [Confirmed]. Whether LINE blocks capture is **[Unknown]**, answered by `snap` |
 | Notification Center database | Notification previews | **Rejected:** undocumented, needs Full Disk Access, and breaks between macOS versions |
 | **Chat list OCR** | Every chat's name, last-message preview, time and unread badge, *without opening the chat* | Same mechanism as window capture |

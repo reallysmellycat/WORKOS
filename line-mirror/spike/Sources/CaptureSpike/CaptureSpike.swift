@@ -6,6 +6,8 @@ let usage = """
 line-capture-spike: proves whether LINE messages can be captured.
 
 Desktop (LINE for Mac):
+  live   [--once] [--interval S]  ★ Read LINE via Accessibility: inbox activity for
+                                  every chat + exact messages of the open chat
   windows                       List visible windows; LINE is marked ★
   ax                            Dump text LINE exposes via the Accessibility API
   snap   [options]              Capture the LINE window once, OCR it, print messages
@@ -25,6 +27,9 @@ Options:
   --raw               Print every OCR line with its position (for tuning)
   --save-frames DIR   Save the (cropped) frames as PNG (keep them out of git)
   --json FILE         Write the merged transcript as JSON at the end
+  --redact            Mask message text in the output (letters → x/あ), keeping
+                      times, dates and structure — use this before sharing output
+  --once              (live) read once and exit
 
 Nothing is sent anywhere: OCR runs on this Mac with Apple Vision.
 """
@@ -35,6 +40,7 @@ struct Arguments {
     var options = PipelineOptions()
     var interval: Double?
     var json: URL?
+    var once = false
 
     init(_ argv: [String]) throws {
         var args = argv.makeIterator()
@@ -59,6 +65,8 @@ struct Arguments {
             case "--interval": interval = try number(arg)
             case "--title": options.conversationTitle = try value(arg)
             case "--raw": options.printRaw = true
+            case "--redact": options.redact = true
+            case "--once": once = true
             case "--save-frames":
                 let dir = URL(fileURLWithPath: try value(arg), isDirectory: true)
                 try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -87,7 +95,10 @@ struct SpikeCLI {
             case "windows":
                 try await WindowCapture.listWindows()
             case "ax":
-                AccessibilityProbe.dump()
+                AccessibilityProbe.dump(redact: args.options.redact)
+            case "live":
+                try await AXLine.live(interval: args.interval ?? 1, once: args.once, redact: args.options.redact, json: args.json)
+                return
             case "snap":
                 let window = try await WindowCapture.findLINEWindow()
                 try mirror.process(try await WindowCapture.capture(window), captureDate: Date())

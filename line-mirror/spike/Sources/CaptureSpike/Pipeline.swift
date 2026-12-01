@@ -13,6 +13,8 @@ struct PipelineOptions {
     var printRaw = false
     var conversationTitle: String?
     var saveFramesTo: URL?
+    /// Mask message text in printed output (for sharing logs).
+    var redact = false
 }
 
 enum OCR {
@@ -89,7 +91,7 @@ final class Mirror {
         if options.printRaw {
             print("── frame \(frameIndex): \(lines.count) OCR lines, \(String(format: "%.2f", ocrSeconds))s, \(image.width)×\(image.height)px")
             for l in lines.sorted(by: { $0.box.minY < $1.box.minY }) {
-                print(String(format: "   x=%.3f y=%.3f w=%.3f h=%.3f c=%.2f  ", l.box.x, l.box.y, l.box.width, l.box.height, l.confidence) + l.text)
+                print(String(format: "   x=%.3f y=%.3f w=%.3f h=%.3f c=%.2f  ", l.box.x, l.box.y, l.box.width, l.box.height, l.confidence) + (options.redact ? Redactor.redact(l.text) : l.text))
             }
         }
 
@@ -106,14 +108,14 @@ final class Mirror {
 
         // Print the messages that are new in this frame, in transcript order.
         let newOnes = merge.messages.filter { m in !existing.contains(m) }
-        for m in newOnes { print(Self.format(m)) }
+        for m in newOnes { print(Self.format(m, redact: options.redact)) }
         if options.printRaw {
             print("   (+\(merge.added) new, \(merge.duplicatesSkipped) already known, \(snapshot.droppedPartial) cut off at edge\(merge.gapInserted ? ", GAP" : ""))")
         }
         return true
     }
 
-    static func format(_ m: CapturedMessage) -> String {
+    static func format(_ m: CapturedMessage, redact: Bool = false) -> String {
         var out = ""
         if m.precededByGap { out += "   ⋯ messages may be missing here ⋯\n" }
         let arrow: String
@@ -123,10 +125,10 @@ final class Mirror {
         case .system: arrow = "·"
         case .unknown: arrow = "?"
         }
-        let who = m.direction == .outgoing ? "me" : (m.sender ?? "")
+        let who = m.direction == .outgoing ? "me" : (m.sender.map { redact ? Redactor.redact($0) : $0 } ?? "")
         let time = m.displayTime.map { " \($0)" } ?? ""
         let lowConfidence = (m.confidence ?? 1) < 0.5 ? " (low OCR confidence)" : ""
-        let body = m.text.replacingOccurrences(of: "\n", with: "\n      ")
+        let body = (redact ? Redactor.redact(m.text) : m.text).replacingOccurrences(of: "\n", with: "\n      ")
         out += " \(arrow) \(who)\(time)\(lowConfidence)\n      \(body)"
         return out
     }

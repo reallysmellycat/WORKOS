@@ -3,6 +3,7 @@ import AppKit
 import ApplicationServices
 import AVFoundation
 import ScreenCaptureKit
+import LineMirrorCore
 
 // MARK: - LINE for Mac window via ScreenCaptureKit
 
@@ -53,7 +54,7 @@ enum AccessibilityProbe {
     /// Dumps every text value LINE exposes through the macOS Accessibility
     /// API. If message text shows up here, it is a far better source than
     /// OCR (exact text, no recognition errors).
-    static func dump(maxNodes: Int = 4000) {
+    static func dump(maxNodes: Int = 4000, redact: Bool = false) {
         let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
         guard AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary) else {
             print("""
@@ -76,7 +77,7 @@ enum AccessibilityProbe {
 
         var visited = 0
         var textNodes = 0
-        walk(root, depth: 0, visited: &visited, textNodes: &textNodes, maxNodes: maxNodes)
+        walk(root, depth: 0, visited: &visited, textNodes: &textNodes, maxNodes: maxNodes, redact: redact)
         print("\nVisited \(visited) accessibility elements; \(textNodes) carried text.")
         print(textNodes > 20
               ? "→ LINE exposes text through Accessibility. Check above whether chat messages are among it."
@@ -88,7 +89,7 @@ enum AccessibilityProbe {
         return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
     }
 
-    static func walk(_ element: AXUIElement, depth: Int, visited: inout Int, textNodes: inout Int, maxNodes: Int) {
+    static func walk(_ element: AXUIElement, depth: Int, visited: inout Int, textNodes: inout Int, maxNodes: Int, redact: Bool) {
         guard visited < maxNodes else { return }
         visited += 1
         let role = attribute(element, kAXRoleAttribute) as? String ?? "?"
@@ -99,11 +100,12 @@ enum AccessibilityProbe {
         if !texts.isEmpty {
             textNodes += 1
             let indent = String(repeating: "  ", count: min(depth, 20))
-            print("\(indent)\(role): \(texts.joined(separator: " | ").prefix(200))")
+            let shown = texts.joined(separator: " | ")
+            print("\(indent)\(role): \((redact ? Redactor.redact(shown) : shown).prefix(200))")
         }
         guard let children = attribute(element, kAXChildrenAttribute) as? [AXUIElement] else { return }
         for child in children {
-            walk(child, depth: depth + 1, visited: &visited, textNodes: &textNodes, maxNodes: maxNodes)
+            walk(child, depth: depth + 1, visited: &visited, textNodes: &textNodes, maxNodes: maxNodes, redact: redact)
         }
     }
 }
