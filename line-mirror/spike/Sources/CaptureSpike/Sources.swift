@@ -48,13 +48,35 @@ enum WindowCapture {
     }
 }
 
+// MARK: - Finding the target app
+
+enum AppFinder {
+    /// `name` nil → LINE for Mac. Otherwise matches the app name or bundle id
+    /// (case-insensitive, partial), e.g. "LINE WORKS" or "worksmobile".
+    static func find(_ name: String?) -> NSRunningApplication? {
+        let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+        guard let name = name?.lowercased(), !name.isEmpty else {
+            return apps.first { $0.localizedName == "LINE" || ($0.bundleIdentifier ?? "").lowercased().hasPrefix("jp.naver.line") }
+        }
+        return apps.first { ($0.localizedName ?? "").lowercased() == name }
+            ?? apps.first { ($0.localizedName ?? "").lowercased().contains(name) || ($0.bundleIdentifier ?? "").lowercased().contains(name) }
+    }
+
+    /// Lists running apps so the right --app name can be found.
+    static func list() {
+        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
+            print("\(app.localizedName ?? "?")  [\(app.bundleIdentifier ?? "?")]")
+        }
+    }
+}
+
 // MARK: - Accessibility API probe
 
 enum AccessibilityProbe {
     /// Dumps every text value LINE exposes through the macOS Accessibility
     /// API. If message text shows up here, it is a far better source than
     /// OCR (exact text, no recognition errors).
-    static func dump(maxNodes: Int = 4000, redact: Bool = false) {
+    static func dump(app appName: String? = nil, maxNodes: Int = 4000, redact: Bool = false) {
         let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
         guard AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary) else {
             print("""
@@ -63,13 +85,11 @@ enum AccessibilityProbe {
             """)
             return
         }
-        guard let app = NSWorkspace.shared.runningApplications.first(where: {
-            $0.localizedName == "LINE" || ($0.bundleIdentifier ?? "").lowercased().hasPrefix("jp.naver.line")
-        }) else {
-            print("LINE for Mac is not running.")
+        guard let app = AppFinder.find(appName) else {
+            print("\(appName ?? "LINE for Mac") is not running. Run `line-capture-spike apps` to see app names.")
             return
         }
-        print("LINE: pid \(app.processIdentifier), bundle \(app.bundleIdentifier ?? "?")")
+        print("\(app.localizedName ?? "?"): pid \(app.processIdentifier), bundle \(app.bundleIdentifier ?? "?")")
         let root = AXUIElementCreateApplication(app.processIdentifier)
         // Chromium/Electron-style apps only build their tree when asked.
         AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue)

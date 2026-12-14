@@ -23,18 +23,16 @@ enum AXLine {
         var description: String {
             switch self {
             case .notTrusted: return "Accessibility permission missing: System Settings → Privacy & Security → Accessibility → enable Terminal, then run again."
-            case .notRunning: return "LINE for Mac is not running."
+            case .notRunning: return "The app is not running. Run `line-capture-spike apps` to see app names."
             case .noWindow: return "LINE has no readable window (is it minimised or closed?)."
             }
         }
     }
 
-    static func root() throws -> AXUIElement {
+    static func root(app appName: String? = nil) throws -> AXUIElement {
         let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
         guard AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary) else { throw Failure.notTrusted }
-        guard let app = NSWorkspace.shared.runningApplications.first(where: {
-            $0.localizedName == "LINE" || ($0.bundleIdentifier ?? "").lowercased().hasPrefix("jp.naver.line")
-        }) else { throw Failure.notRunning }
+        guard let app = AppFinder.find(appName) else { throw Failure.notRunning }
         let element = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetAttributeValue(element, "AXManualAccessibility" as CFString, kCFBooleanTrue)
         return element

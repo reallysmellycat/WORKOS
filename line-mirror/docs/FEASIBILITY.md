@@ -100,6 +100,14 @@ Permissions: Screen Recording (macOS asks you to re-confirm it from time to time
 - Windows also has an official, user-approved API for reading other apps' notifications (`UserNotificationListener`). It only helps if LINE for Windows uses standard Windows notifications. **[Unknown]**
 - Mac comes first because it reuses the Swift core directly. Windows would need C#/.NET or similar.
 
+### 3.5 LINE WORKS (added 2026-12-14)
+LINE WORKS is a **separate business chat service** with its own accounts, apps and admin console. It isn't a mode of LINE.
+
+- **Desktop app + Accessibility (preferred first test):** LINE WORKS has Mac and Windows apps. If the Mac app exposes message text like LINE does, the same approach works with no admin rights and no server. **[Unknown]**, answered by `line-capture-spike ax --app "LINE WORKS"`.
+- **Official API:** unlike LINE, LINE WORKS has a developer API **[Confirmed]**. Its Bot API only delivers messages sent *to a bot* or posted in rooms the bot has been added to. It needs **an admin** to register the bot and **an HTTPS server** to receive messages. That conflicts with the "no server" goal and is visible to everyone in the room. There's no supported API for reading a user's own 1:1 chats. Admin message-log / audit exports may exist on some plans. **[Verify]** with your admin console before relying on it.
+- **Policy:** LINE WORKS chats are company data. Check your company's policy before mirroring them, and keep everything on-device (the default design).
+- **Same core:** the message model, merger and translation layer are shared. Only a LINE WORKS label parser is new, written once its accessibility labels have been seen.
+
 ---
 
 ## 4. Feature matrix

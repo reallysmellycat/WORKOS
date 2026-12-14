@@ -9,7 +9,9 @@ Desktop (LINE for Mac):
   live   [--once] [--interval S]  ★ Read LINE via Accessibility: inbox activity for
                                   every chat + exact messages of the open chat
   windows                       List visible windows; LINE is marked ★
-  ax                            Dump text LINE exposes via the Accessibility API
+  ax     [--app NAME]           Dump text an app exposes via the Accessibility API
+                                (default LINE; e.g. --app "LINE WORKS")
+  apps                          List running apps (to find the --app name)
   snap   [options]              Capture the LINE window once, OCR it, print messages
   watch  [options]              Capture every --interval seconds; print new messages live
 
@@ -30,6 +32,7 @@ Options:
   --redact            Mask message text in the output (letters → x/あ), keeping
                       times, dates and structure — use this before sharing output
   --once              (live) read once and exit
+  --app NAME          (ax) app to probe instead of LINE, by name or bundle id
 
 Nothing is sent anywhere: OCR runs on this Mac with Apple Vision.
 """
@@ -41,6 +44,7 @@ struct Arguments {
     var interval: Double?
     var json: URL?
     var once = false
+    var app: String?
 
     init(_ argv: [String]) throws {
         var args = argv.makeIterator()
@@ -67,6 +71,7 @@ struct Arguments {
             case "--raw": options.printRaw = true
             case "--redact": options.redact = true
             case "--once": once = true
+            case "--app": app = try value(arg)
             case "--save-frames":
                 let dir = URL(fileURLWithPath: try value(arg), isDirectory: true)
                 try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -95,7 +100,9 @@ struct SpikeCLI {
             case "windows":
                 try await WindowCapture.listWindows()
             case "ax":
-                AccessibilityProbe.dump(redact: args.options.redact)
+                AccessibilityProbe.dump(app: args.app, redact: args.options.redact)
+            case "apps":
+                AppFinder.list()
             case "live":
                 try await AXLine.live(interval: args.interval ?? 1, once: args.once, redact: args.options.redact, json: args.json)
                 return
@@ -149,7 +156,7 @@ struct SpikeCLI {
                 print("Transcript written to \(json.path)")
             }
             let total = mirror.transcripts.values.map(\.count).reduce(0, +)
-            if args.command != "windows" && args.command != "ax" {
+            if !["windows", "ax", "apps"].contains(args.command) {
                 print("\nTotal: \(total) messages in \(mirror.transcripts.count) conversation(s).")
             }
         } catch {
