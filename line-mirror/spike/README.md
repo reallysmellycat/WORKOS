@@ -50,6 +50,29 @@ swift run -c release line-capture-spike watch --crop 0.33,0,0.67,1
 Live mirror. Send yourself messages, scroll up and down, switch chats.
 Ctrl-C stops it.
 
+## Phone mirror (read your LINE on the iPhone)
+
+Your Mac reads LINE and translates it. Your iPhone shows the result.
+
+1. On the Mac, LINE open and signed in, then in Terminal:
+   ```bash
+   cd ~/WORKOS/line-mirror/spike
+   .build/release/line-capture-spike serve
+   ```
+   - macOS may ask "accept incoming network connections?". Click **Allow**.
+   - It prints a **QR code**. Point the iPhone **Camera** at it and tap the link.
+     (Or type one of the printed `http://…` links into Safari.)
+2. In Safari: **Share → Add to Home Screen**. You now have a "Mirror" app icon.
+3. Keep the Terminal window open. The Mac must be awake, on the same Wi-Fi.
+
+Translation runs on the Mac with Apple Translation (macOS 26 or newer). The
+first time, download the languages: System Settings → General → Language &
+Region → Translation Languages → Japanese and English.
+
+Only use this on your home Wi-Fi: the connection is not encrypted. To unpair
+every phone, delete `~/Library/Application Support/LINE Mirror/token` and
+restart `serve` (it makes a new QR code).
+
 ## iPhone tests (no iOS app needed)
 
 1. On the iPhone: Control Center → Screen Recording → open the LINE test chat,

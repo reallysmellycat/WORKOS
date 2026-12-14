@@ -26,6 +26,11 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
+      - name: Use the newest Xcode (compiles the macOS 26 Translation code)
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
       - run: swift --version
       - name: Core tests (Apple Foundation)
         working-directory: line-mirror/core

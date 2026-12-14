@@ -12,6 +12,9 @@ Desktop (LINE for Mac):
   ax     [--app NAME]           Dump text an app exposes via the Accessibility API
                                 (default LINE; e.g. --app "LINE WORKS")
   apps                          List running apps (to find the --app name)
+
+Phone mirror:
+  serve  [--port N]             Serve the translated mirror to your iPhone (same Wi-Fi)
   snap   [options]              Capture the LINE window once, OCR it, print messages
   watch  [options]              Capture every --interval seconds; print new messages live
 
@@ -45,6 +48,7 @@ struct Arguments {
     var json: URL?
     var once = false
     var app: String?
+    var port: Int?
 
     init(_ argv: [String]) throws {
         var args = argv.makeIterator()
@@ -72,6 +76,9 @@ struct Arguments {
             case "--redact": options.redact = true
             case "--once": once = true
             case "--app": app = try value(arg)
+            case "--port":
+                guard let p = Int(try value(arg)), (1024...65535).contains(p) else { throw ArgError("--port needs 1024–65535") }
+                port = p
             case "--save-frames":
                 let dir = URL(fileURLWithPath: try value(arg), isDirectory: true)
                 try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -101,6 +108,9 @@ struct SpikeCLI {
                 try await WindowCapture.listWindows()
             case "ax":
                 AccessibilityProbe.dump(app: args.app, redact: args.options.redact)
+            case "serve":
+                try await MirrorServer.run(port: UInt16(args.port ?? 8765), app: args.app, interval: args.interval ?? 1)
+                return
             case "apps":
                 AppFinder.list()
             case "live":
